@@ -1,0 +1,97 @@
+<?php
+ 
+namespace App\Models;
+ 
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+ 
+class Nilai extends Model
+{
+    use HasFactory;
+ 
+    protected $table = 'nilais';
+ 
+    protected $fillable = [
+        'mahasiswa_id',
+        'kode_mk',
+        'nama_mk',
+        'sks',
+        'nilai_angka',
+        'nilai_huruf',
+        'semester',
+        'tahun_akademik',
+    ];
+ 
+    protected $casts = [
+        'nilai_angka'    => 'float',
+        'sks'            => 'integer',
+        'tahun_akademik' => 'integer',
+    ];
+ 
+    // ===== RELASI =====
+ 
+    /**
+     * Nilai MILIK satu Mahasiswa
+     * Relasi: belongsTo
+     * Akses: $nilai->mahasiswa->nama
+     */
+    public function mahasiswa()
+    {
+        return $this->belongsTo(Mahasiswa::class, 'mahasiswa_id');
+    }
+ 
+    // ===== SCOPES =====
+
+    public function scopeSemester($query, string $semester)
+    {
+        return $query->where('semester', $semester);
+    }
+
+    public function scopeTahunAkademik($query, int $tahun)
+    {
+        return $query->where('tahun_akademik', $tahun);
+    }
+
+    public function scopeLulus($query)
+    {
+        return $query->where('nilai_angka', '>=', 55);
+    }
+
+    // ===== ACCESSORS =====
+
+    protected function nilaiLengkap(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => number_format($this->nilai_angka, 2) . ' (' . $this->nilai_huruf . ')',
+        );
+    }
+
+    protected function warnaBadge(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => match($this->nilai_huruf) {
+                'A'  => 'success',
+                'AB' => 'primary',
+                'B'  => 'info',
+                'BC' => 'secondary',
+                'C'  => 'warning',
+                default => 'danger',
+            }
+        );
+    }
+
+    // ===== HELPER: konversi nilai angka ke huruf =====
+    public static function konversiHuruf(float $angka): string
+    {
+        return match(true) {
+            $angka >= 85 => 'A',
+            $angka >= 80 => 'AB',
+            $angka >= 70 => 'B',
+            $angka >= 65 => 'BC',
+            $angka >= 55 => 'C',
+            $angka >= 40 => 'D',
+            default      => 'E',
+        };
+    }
+}
